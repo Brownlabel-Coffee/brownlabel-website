@@ -157,8 +157,8 @@ export default function WholesaleB2BSection() {
             <div className="p-5 bg-black/30 border border-white/10 rounded-sm flex items-center justify-between text-xs">
               <div>
                 <span className="block text-cream/40 uppercase tracking-widest text-[10px]">Commercial Desk Direct</span>
-                <a href="tel:08026684573" className="font-mono text-cream font-medium hover:text-gold-brass transition-colors">
-                  080-2668 4573 / 74
+                <a href="tel:+919606719324" className="font-mono text-cream font-medium hover:text-gold-brass transition-colors">
+                  +91 96067 19324
                 </a>
               </div>
               <div className="text-right">

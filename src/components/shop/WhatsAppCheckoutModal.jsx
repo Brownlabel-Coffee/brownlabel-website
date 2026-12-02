@@ -33,7 +33,7 @@ export default function WhatsAppCheckoutModal({ isOpen, onClose }) {
   const modalRef = useRef(null);
   const orderLoggedRef = useRef(false);
 
-  const phoneNumber = '919081751379';
+  const phoneNumber = '919606719324';
 
   const cartSignature = useMemo(
     () => cart.map((item) => `${item.id}:${item.size}:${item.quantity}`).join('|'),
