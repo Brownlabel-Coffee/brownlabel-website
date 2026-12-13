@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ShoppingBag, Check } from 'lucide-react';
 import { products as fallbackProducts } from '../../data/products';
 import { useCart } from '../../context/CartContext';
@@ -9,6 +9,12 @@ function CollectionCard({ product, index }) {
   const sizes = Object.keys(product.prices || { '500g': 499 });
   const [selectedSize, setSelectedSize] = useState(sizes[0] || '500g');
   const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!sizes.includes(selectedSize)) {
+      setSelectedSize(sizes[0] || '500g');
+    }
+  }, [product.id, sizes.join('|')]);
 
   const handleAdd = (e) => {
     e.stopPropagation();
@@ -79,7 +85,17 @@ function CollectionCard({ product, index }) {
 
         <div>
           {/* Segmented Size Selector */}
-          <div className={`grid gap-1.5 mb-6 ${sizes.length === 1 ? 'grid-cols-1' : sizes.length === 2 ? 'grid-cols-2' : 'grid-cols-4'}`}>
+          <div
+            className={`grid gap-1.5 mb-6 ${
+              sizes.length === 1
+                ? 'grid-cols-1'
+                : sizes.length === 2
+                ? 'grid-cols-2'
+                : sizes.length === 3
+                ? 'grid-cols-3'
+                : 'grid-cols-2 sm:grid-cols-4'
+            }`}
+          >
             {sizes.map((sz) => (
               <button
                 key={sz}

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Building2,
@@ -26,11 +26,69 @@ import {
   Check,
   Tag,
   ImageIcon,
+  Upload,
+  X,
+  AlertCircle,
   Sun,
   Moon,
 } from 'lucide-react';
 import { useAdminData } from '../../context/AdminDataContext';
 import { useCart } from '../../context/CartContext';
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif']);
+
+function createVariantRow(size = '', price = '') {
+  return {
+    id: `pkg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    size,
+    price,
+  };
+}
+
+function compressPackagingImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !ALLOWED_IMAGE_TYPES.has(file.type)) {
+      reject(new Error('Please upload a PNG, JPG, WebP, or AVIF image.'));
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      reject(new Error('Image must be under 10 MB.'));
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, 900 / img.width, 1200 / img.height);
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas unavailable.');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        let dataUrl = canvas.toDataURL('image/webp', 0.84);
+        if (!dataUrl.startsWith('data:image/webp')) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+        }
+        resolve(dataUrl);
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error('Failed to process image.'));
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not read the selected image file.'));
+    };
+    img.src = objectUrl;
+  });
+}
 
 const darkStatusColors = {
   New: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
@@ -63,6 +121,7 @@ export default function AdminDashboard({ onExit }) {
     inquiries,
     orders,
     products = [],
+    storageWarning,
     updateInquiryStatus,
     deleteInquiry,
     updateOrderStatus,
@@ -127,8 +186,11 @@ export default function AdminDashboard({ onExit }) {
   // Roastery Blend Formulation State
   const [toastMessage, setToastMessage] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(true);
+  const [imageUploadError, setImageUploadError] = useState('');
+  const [priceMatrixError, setPriceMatrixError] = useState('');
+  const fileInputRef = useRef(null);
 
-  const initialNewProduct = {
+  const createInitialNewProduct = () => ({
     name: 'Kafee Pudi',
     variant: '',
     tagline: "Ground 'N' Filter Coffee",
@@ -140,13 +202,12 @@ export default function AdminDashboard({ onExit }) {
     colorSecondary: '#C48A47',
     badge: 'New Harvest',
     image: '/images/premium-gold.webp',
-    price200: 230,
-    price400: 430,
-    price500: 520,
-    price1000: 980,
-  };
+    customImage: null,
+    customImageName: '',
+    packageVariants: [createVariantRow('200g', '130')],
+  });
 
-  const [newProduct, setNewProduct] = useState(initialNewProduct);
+  const [newProduct, setNewProduct] = useState(createInitialNewProduct);
 
   const availableImages = [
     { label: 'Premium Gold Pouch', path: '/images/premium-gold.webp', color: '#D6A265' },
@@ -179,10 +240,12 @@ export default function AdminDashboard({ onExit }) {
       colorSecondary: '#C48A47',
       badge: 'Micro-Lot',
       image: '/images/premium-gold.webp',
-      price200: 249,
-      price400: 469,
-      price500: 559,
-      price1000: 1049,
+      packageVariants: [
+        { size: '200g', price: '249' },
+        { size: '400g', price: '469' },
+        { size: '500g', price: '559' },
+        { size: '1kg', price: '1049' },
+      ],
     },
     {
       label: 'Monsooned Malabar',
@@ -197,10 +260,12 @@ export default function AdminDashboard({ onExit }) {
       colorSecondary: '#5C3D2E',
       badge: 'Heritage Lot',
       image: '/images/roasted-beans.webp',
-      price200: 269,
-      price400: 499,
-      price500: 599,
-      price1000: 1149,
+      packageVariants: [
+        { size: '200g', price: '269' },
+        { size: '400g', price: '499' },
+        { size: '500g', price: '599' },
+        { size: '1kg', price: '1149' },
+      ],
     },
     {
       label: 'French Dark Roast',
@@ -215,12 +280,72 @@ export default function AdminDashboard({ onExit }) {
       colorSecondary: '#E85D04',
       badge: 'Intense Brew',
       image: '/images/extra-strong.webp',
-      price200: 219,
-      price400: 419,
-      price500: 499,
-      price1000: 939,
+      packageVariants: [
+        { size: '200g', price: '219' },
+        { size: '400g', price: '419' },
+        { size: '500g', price: '499' },
+        { size: '1kg', price: '939' },
+      ],
     },
   ];
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setImageUploadError('');
+    try {
+      const compressedDataUrl = await compressPackagingImage(file);
+      setNewProduct((prev) => ({
+        ...prev,
+        image: compressedDataUrl,
+        customImage: compressedDataUrl,
+        customImageName: file.name,
+      }));
+    } catch (err) {
+      setImageUploadError(err.message || 'Failed to process packaging image.');
+    }
+  };
+
+  const clearCustomImage = () => {
+    setImageUploadError('');
+    setNewProduct((prev) => ({
+      ...prev,
+      image: prev.image === prev.customImage ? '/images/premium-gold.webp' : prev.image,
+      customImage: null,
+      customImageName: '',
+    }));
+  };
+
+  const addPackageVariant = () => {
+    setPriceMatrixError('');
+    setNewProduct((prev) => ({
+      ...prev,
+      packageVariants: [...prev.packageVariants, createVariantRow('', '')],
+    }));
+  };
+
+  const updatePackageVariant = (id, field, value) => {
+    setPriceMatrixError('');
+    setNewProduct((prev) => ({
+      ...prev,
+      packageVariants: prev.packageVariants.map((row) =>
+        row.id === id ? { ...row, [field]: value } : row
+      ),
+    }));
+  };
+
+  const removePackageVariant = (id) => {
+    setPriceMatrixError('');
+    setNewProduct((prev) => {
+      if (prev.packageVariants.length <= 1) return prev;
+      return {
+        ...prev,
+        packageVariants: prev.packageVariants.filter((row) => row.id !== id),
+      };
+    });
+  };
 
   const handleCreateProduct = (e) => {
     e.preventDefault();
@@ -228,17 +353,41 @@ export default function AdminDashboard({ onExit }) {
       return;
     }
 
+    const prices = {};
+    const seenSizes = new Set();
+
+    for (const row of newProduct.packageVariants) {
+      const sizeLabel = row.size.trim();
+      const numericPrice = Number(row.price);
+
+      if (!sizeLabel) {
+        setPriceMatrixError('Please enter a package size for every variant row.');
+        return;
+      }
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+        setPriceMatrixError(`Please enter a valid price greater than ₹0 for "${sizeLabel}".`);
+        return;
+      }
+      const normalized = sizeLabel.toLowerCase();
+      if (seenSizes.has(normalized)) {
+        setPriceMatrixError(`Duplicate package size "${sizeLabel}". Each size must be unique.`);
+        return;
+      }
+      seenSizes.add(normalized);
+      prices[sizeLabel] = numericPrice;
+    }
+
+    if (Object.keys(prices).length === 0) {
+      setPriceMatrixError('Add at least one package size and price.');
+      return;
+    }
+
+    setPriceMatrixError('');
+
     const flavorNotesArray = newProduct.flavorNotes
       .split(',')
       .map((n) => n.trim())
       .filter(Boolean);
-
-    const prices = {
-      '200g': Number(newProduct.price200) || 199,
-      '400g': Number(newProduct.price400) || 375,
-      '500g': Number(newProduct.price500) || 449,
-      '1kg': Number(newProduct.price1000) || 849,
-    };
 
     const created = addProduct({
       name: newProduct.name.trim(),
@@ -253,6 +402,7 @@ export default function AdminDashboard({ onExit }) {
       colorAccent: '#1F1012',
       badge: newProduct.badge.trim() || 'Roastery Blend',
       image: newProduct.image,
+      taxRate: 0.05,
       prices,
       inStock: true,
     });
@@ -260,13 +410,27 @@ export default function AdminDashboard({ onExit }) {
     setToastMessage(`✓ Added "${created.name} (${created.variant})" to Roastery Catalog & Storefront!`);
     setTimeout(() => setToastMessage(''), 4000);
 
-    setNewProduct(initialNewProduct);
+    setImageUploadError('');
+    setNewProduct(createInitialNewProduct());
   };
 
   const applyPreset = (preset) => {
-    setNewProduct({
-      ...preset,
-    });
+    setPriceMatrixError('');
+    setNewProduct((prev) => ({
+      ...prev,
+      name: preset.name,
+      variant: preset.variant,
+      tagline: preset.tagline,
+      description: preset.description,
+      roastLevel: preset.roastLevel,
+      flavorNotes: preset.flavorNotes,
+      blend: preset.blend,
+      colorPrimary: preset.colorPrimary,
+      colorSecondary: preset.colorSecondary,
+      badge: preset.badge,
+      image: preset.image,
+      packageVariants: preset.packageVariants.map((v) => createVariantRow(v.size, v.price)),
+    }));
     setToastMessage(`Preset applied: ${preset.variant}`);
     setTimeout(() => setToastMessage(''), 2500);
   };
@@ -1691,15 +1855,15 @@ export default function AdminDashboard({ onExit }) {
                     }`}
                   >
                     {/* Image Selector */}
-                    <div>
+                    <div className="space-y-3">
                       <label
-                        className={`text-[10px] font-mono uppercase tracking-widest block mb-2 font-semibold ${
+                        className={`text-[10px] font-mono uppercase tracking-widest block font-semibold ${
                           isLight ? 'text-stone-700' : 'text-cream/60'
                         }`}
                       >
                         Select Packaging Pouch Presentation:
                       </label>
-                      <div className="grid grid-cols-4 gap-2">
+                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                         {availableImages.map((img) => {
                           const isSelected = newProduct.image === img.path;
                           return (
@@ -1734,6 +1898,97 @@ export default function AdminDashboard({ onExit }) {
                             </button>
                           );
                         })}
+
+                        {newProduct.customImage && (
+                          <div
+                            className={`relative p-2 rounded-xs border text-center transition-all flex flex-col items-center gap-1.5 ${
+                              newProduct.image === newProduct.customImage
+                                ? isLight
+                                  ? 'bg-white border-stone-900 ring-2 ring-stone-900 shadow-xs'
+                                  : 'bg-gold-brass/10 border-gold-brass ring-1 ring-gold-brass'
+                                : isLight
+                                ? 'bg-white/80 border-stone-200 hover:border-stone-400'
+                                : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={clearCustomImage}
+                              title="Remove uploaded image"
+                              aria-label="Remove uploaded packaging image"
+                              className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full flex items-center justify-center cursor-pointer shadow-xs ${
+                                isLight
+                                  ? 'bg-stone-900 text-white hover:bg-red-600'
+                                  : 'bg-espresso-950 text-cream border border-white/20 hover:bg-red-600'
+                              }`}
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setNewProduct((prev) => ({ ...prev, image: prev.customImage }))
+                              }
+                              className="flex flex-col items-center gap-1.5 w-full cursor-pointer"
+                            >
+                              <div className="w-10 h-12 flex items-center justify-center overflow-hidden">
+                                <img
+                                  src={newProduct.customImage}
+                                  alt={newProduct.customImageName || 'Custom packaging'}
+                                  className="h-full object-contain filter drop-shadow-md"
+                                />
+                              </div>
+                              <span
+                                className={`text-[9px] font-mono truncate w-full text-center block ${
+                                  isLight ? 'text-amber-800 font-semibold' : 'text-gold-brass'
+                                }`}
+                              >
+                                Custom
+                              </span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Upload Custom Pouch Image */}
+                      <div>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/avif"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                          aria-label="Upload packaging pouch image"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className={`w-full py-2 px-3 rounded-xs border border-dashed text-xs font-mono flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                            isLight
+                              ? 'border-stone-300 bg-white hover:border-stone-500 text-stone-700'
+                              : 'border-white/20 bg-white/[0.03] hover:border-gold-brass/60 text-cream/80 hover:text-gold-brass'
+                          }`}
+                        >
+                          <Upload className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">
+                            {newProduct.customImageName
+                              ? `Change Uploaded Image (${newProduct.customImageName})`
+                              : 'Upload Custom Packaging Image'}
+                          </span>
+                        </button>
+                        <span
+                          className={`text-[10px] font-mono mt-1 block ${
+                            isLight ? 'text-stone-500' : 'text-cream/40'
+                          }`}
+                        >
+                          PNG, JPG, WebP, or AVIF (auto-optimized for storefront).
+                        </span>
+                        {imageUploadError && (
+                          <div className="flex items-center gap-1.5 text-red-500 text-[11px] font-mono mt-1.5">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{imageUploadError}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1788,96 +2043,121 @@ export default function AdminDashboard({ onExit }) {
                     </div>
                   </div>
 
-                  {/* Row 5: Price Matrix */}
-                  <div>
-                    <label
-                      className={`text-[10px] font-mono uppercase tracking-widest block mb-2 font-semibold ${
-                        isLight ? 'text-stone-700' : 'text-cream/60'
-                      }`}
-                    >
-                      Retail & HoReCa Price Matrix (₹ Indian Rupees)
-                    </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      <div>
-                        <span
-                          className={`text-[11px] font-mono block mb-1 ${
-                            isLight ? 'text-stone-500' : 'text-cream/40'
-                          }`}
-                        >
-                          200g Pack (₹)
-                        </span>
-                        <input
-                          type="number"
-                          min="50"
-                          max="5000"
-                          value={newProduct.price200}
-                          onChange={(e) =>
-                            setNewProduct({ ...newProduct, price200: e.target.value })
-                          }
-                          className={`w-full px-3 py-2 text-xs font-mono rounded-xs ${inputClass}`}
-                        />
-                      </div>
-
-                      <div>
-                        <span
-                          className={`text-[11px] font-mono block mb-1 ${
-                            isLight ? 'text-stone-500' : 'text-cream/40'
-                          }`}
-                        >
-                          400g Pack (₹)
-                        </span>
-                        <input
-                          type="number"
-                          min="50"
-                          max="5000"
-                          value={newProduct.price400}
-                          onChange={(e) =>
-                            setNewProduct({ ...newProduct, price400: e.target.value })
-                          }
-                          className={`w-full px-3 py-2 text-xs font-mono rounded-xs ${inputClass}`}
-                        />
-                      </div>
-
-                      <div>
-                        <span
-                          className={`text-[11px] font-mono block mb-1 ${
-                            isLight ? 'text-stone-500' : 'text-cream/40'
-                          }`}
-                        >
-                          500g Pack (₹)
-                        </span>
-                        <input
-                          type="number"
-                          min="50"
-                          max="5000"
-                          value={newProduct.price500}
-                          onChange={(e) =>
-                            setNewProduct({ ...newProduct, price500: e.target.value })
-                          }
-                          className={`w-full px-3 py-2 text-xs font-mono rounded-xs ${inputClass}`}
-                        />
-                      </div>
-
-                      <div>
-                        <span
-                          className={`text-[11px] font-mono block mb-1 ${
-                            isLight ? 'text-stone-500' : 'text-cream/40'
-                          }`}
-                        >
-                          1 kg Roastery Bag (₹)
-                        </span>
-                        <input
-                          type="number"
-                          min="50"
-                          max="5000"
-                          value={newProduct.price1000}
-                          onChange={(e) =>
-                            setNewProduct({ ...newProduct, price1000: e.target.value })
-                          }
-                          className={`w-full px-3 py-2 text-xs font-mono rounded-xs ${inputClass}`}
-                        />
-                      </div>
+                  {/* Row 5: Dynamic Package Size & Price Matrix */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        className={`text-[10px] font-mono uppercase tracking-widest block font-semibold ${
+                          isLight ? 'text-stone-700' : 'text-cream/60'
+                        }`}
+                      >
+                        Retail & HoReCa Price Matrix (₹ Indian Rupees)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={addPackageVariant}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-mono font-semibold rounded-xs border transition-colors cursor-pointer ${
+                          isLight
+                            ? 'bg-stone-100 hover:bg-stone-200 text-stone-900 border-stone-300'
+                            : 'bg-gold-brass/15 hover:bg-gold-brass/25 text-gold-brass border-gold-brass/40'
+                        }`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Package Size</span>
+                      </button>
                     </div>
+
+                    <div className="space-y-2.5">
+                      {newProduct.packageVariants.map((variant, idx) => (
+                        <div
+                          key={variant.id}
+                          className={`grid grid-cols-12 gap-3 items-end p-3 rounded-xs border ${
+                            isLight ? 'bg-stone-50/80 border-stone-200' : 'bg-black/25 border-white/10'
+                          }`}
+                        >
+                          <div className="col-span-5">
+                            <span
+                              className={`text-[11px] font-mono block mb-1 ${
+                                isLight ? 'text-stone-600' : 'text-cream/50'
+                              }`}
+                            >
+                              Package Size #{idx + 1} *
+                            </span>
+                            <input
+                              type="text"
+                              required
+                              placeholder="e.g. 200g, 400g, 500g, 1kg"
+                              value={variant.size}
+                              onChange={(e) =>
+                                updatePackageVariant(variant.id, 'size', e.target.value)
+                              }
+                              className={`w-full px-3 py-2 text-xs font-mono rounded-xs ${inputClass}`}
+                            />
+                          </div>
+
+                          <div className="col-span-5">
+                            <span
+                              className={`text-[11px] font-mono block mb-1 ${
+                                isLight ? 'text-stone-600' : 'text-cream/50'
+                              }`}
+                            >
+                              Price (₹ + 5% GST) *
+                            </span>
+                            <input
+                              type="number"
+                              required
+                              min="1"
+                              step="any"
+                              placeholder="e.g. 325"
+                              value={variant.price}
+                              onChange={(e) =>
+                                updatePackageVariant(variant.id, 'price', e.target.value)
+                              }
+                              className={`w-full px-3 py-2 text-xs font-mono rounded-xs ${inputClass}`}
+                            />
+                          </div>
+
+                          <div className="col-span-2 flex justify-end">
+                            <button
+                              type="button"
+                              disabled={newProduct.packageVariants.length <= 1}
+                              onClick={() => removePackageVariant(variant.id)}
+                              title={
+                                newProduct.packageVariants.length <= 1
+                                  ? 'At least one package size is required'
+                                  : 'Remove this package size'
+                              }
+                              aria-label={`Remove package size ${idx + 1}`}
+                              className={`p-2 rounded-xs border transition-colors ${
+                                newProduct.packageVariants.length <= 1
+                                  ? isLight
+                                    ? 'border-stone-200 text-stone-300 cursor-not-allowed'
+                                    : 'border-white/5 text-white/20 cursor-not-allowed'
+                                  : isLight
+                                  ? 'border-stone-300 text-red-600 hover:bg-red-50 cursor-pointer'
+                                  : 'border-white/10 text-red-400 hover:bg-red-500/15 cursor-pointer'
+                              }`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {priceMatrixError && (
+                      <div className="flex items-center gap-1.5 text-red-500 text-[11px] font-mono">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{priceMatrixError}</span>
+                      </div>
+                    )}
+
+                    {storageWarning && (
+                      <div className="flex items-center gap-1.5 text-amber-500 text-[11px] font-mono">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{storageWarning}</span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Submit Button (Direct action without asking) */}
@@ -2031,7 +2311,7 @@ export default function AdminDashboard({ onExit }) {
                       >
                         Current Price Matrix:
                       </span>
-                      <div className="grid grid-cols-4 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {Object.entries(prod.prices || {}).map(([sz, price]) => (
                           <div
                             key={sz}

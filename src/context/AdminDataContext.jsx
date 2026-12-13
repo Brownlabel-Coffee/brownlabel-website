@@ -156,6 +156,8 @@ export function AdminDataProvider({ children }) {
     }
   });
 
+  const [storageWarning, setStorageWarning] = useState('');
+
   useEffect(() => {
     try {
       localStorage.setItem(INQUIRIES_KEY, JSON.stringify(inquiries));
@@ -175,8 +177,12 @@ export function AdminDataProvider({ children }) {
   useEffect(() => {
     try {
       localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
+      if (storageWarning) setStorageWarning('');
     } catch (e) {
       console.error('Failed to sync products to localStorage:', e);
+      setStorageWarning(
+        'Browser storage limit reached — large custom images may not persist after reload. Remove unused items or upload a smaller image.'
+      );
     }
   }, [products]);
 
@@ -223,13 +229,20 @@ export function AdminDataProvider({ children }) {
   };
 
   const addProduct = (productData) => {
-    const slug = (productData.name + '-' + productData.variant)
+    const baseSlug = (productData.name + '-' + productData.variant)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
+    const slugTaken = baseSlug && products.some((p) => p.id === baseSlug);
+    const id = !baseSlug
+      ? `blend-${Date.now()}`
+      : slugTaken
+      ? `${baseSlug}-${Date.now().toString(36).slice(-4)}`
+      : baseSlug;
     const newProd = {
       ...productData,
-      id: slug || `blend-${Date.now()}`,
+      id,
+      taxRate: productData.taxRate ?? 0.05,
       createdAt: new Date().toISOString(),
       inStock: true,
     };
@@ -293,6 +306,7 @@ export function AdminDataProvider({ children }) {
         inquiries,
         orders,
         products,
+        storageWarning,
         addInquiry,
         updateInquiryStatus,
         deleteInquiry,
