@@ -5,7 +5,7 @@ const AdminDataContext = createContext();
 
 const INQUIRIES_KEY = 'brownlabel-admin-inquiries-v2';
 const ORDERS_KEY = 'brownlabel-admin-orders-v2';
-const PRODUCTS_KEY = 'brownlabel-admin-products-v4';
+const PRODUCTS_KEY = 'brownlabel-admin-products-v5';
 
 const defaultInquiries = [
   {
@@ -69,10 +69,10 @@ const defaultOrders = [
     phone: '+91 98451 90909',
     location: 'Malleshwaram, Bengaluru',
     items: [
-      { name: 'Kafee Pudi — Ultra Rich', size: '1kg', quantity: 2, price: 849 },
-      { name: 'Kafee Pudi — Premium Gold', size: '500g', quantity: 1, price: 519 },
+      { name: 'Kafee Pudi — Ultra Rich', size: '500g', quantity: 2, price: 315 },
+      { name: 'Kafee Pudi — Premium Gold', size: '500g', quantity: 1, price: 325 },
     ],
-    totalPrice: 2217,
+    totalPrice: 955,
     status: 'Pending',
     createdAt: new Date(Date.now() - 1800000).toISOString(), // 30 min ago
   },
@@ -82,9 +82,9 @@ const defaultOrders = [
     phone: '+91 98410 77665',
     location: 'T. Nagar, Chennai',
     items: [
-      { name: 'Coffee Beans — 100% Pure Robusta', size: '400g', quantity: 2, price: 850 },
+      { name: 'Coffee Beans — 100% Pure Robusta', size: '400g', quantity: 2, price: 340 },
     ],
-    totalPrice: 1700,
+    totalPrice: 680,
     status: 'Roasting',
     createdAt: new Date(Date.now() - 3600000 * 3).toISOString(), // 3 hrs ago
   },
@@ -94,9 +94,9 @@ const defaultOrders = [
     phone: '+91 98490 33221',
     location: 'Jubilee Hills, Hyderabad',
     items: [
-      { name: 'Coffee Beans — 100% Pure Arabica', size: '400g', quantity: 1, price: 1200 },
+      { name: 'Coffee Beans — 100% Pure Arabica', size: '400g', quantity: 1, price: 480 },
     ],
-    totalPrice: 1200,
+    totalPrice: 480,
     status: 'Dispatched',
     createdAt: new Date(Date.now() - 86400000 * 1).toISOString(), // 1 day ago
   },
@@ -106,10 +106,10 @@ const defaultOrders = [
     phone: '+91 98800 44556',
     location: 'Indiranagar, Bengaluru',
     items: [
-      { name: 'Kafee Pudi — Ultra Rich', size: '400g', quantity: 2, price: 375 },
-      { name: 'Kafee Pudi — Premium Gold', size: '200g', quantity: 1, price: 229 },
+      { name: 'Kafee Pudi — Ultra Rich', size: '200g', quantity: 2, price: 126 },
+      { name: 'Kafee Pudi — Premium Gold', size: '200g', quantity: 1, price: 130 },
     ],
-    totalPrice: 979,
+    totalPrice: 382,
     status: 'Delivered',
     createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), // 2 days ago
   },

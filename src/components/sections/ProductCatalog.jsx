@@ -19,8 +19,11 @@ function CollectionCard({ product, index }) {
 
   const imageSrc = product.image || '/images/roasted-beans.webp';
 
+  const isWholeBeans =
+    product.id?.includes('beans') || product.name?.toLowerCase().includes('beans');
+
   return (
-    <div className="group flex flex-col bg-cream-50 border border-espresso-950/10 rounded-xs overflow-hidden transition-all duration-300 hover:shadow-lg">
+    <div className="group w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.334rem)] flex flex-col bg-cream-50 border border-espresso-950/10 rounded-xs overflow-hidden transition-all duration-300 hover:shadow-lg">
       {/* Product Image Stage (65% of card visual area) */}
       <div className="relative aspect-[3/4] w-full bg-[#160E10] overflow-hidden flex items-center justify-center p-8">
         {/* Soft Radial Backlight tailored to blend */}
@@ -87,7 +90,9 @@ function CollectionCard({ product, index }) {
                     : 'bg-transparent text-espresso-700 border border-espresso-950/15 hover:border-espresso-950/30'
                 }`}
               >
-                {sizes.length === 1 ? `${sz} Whole Beans Packaging` : sz}
+                {sizes.length === 1
+                  ? `${sz} ${isWholeBeans ? 'Whole Beans Packaging' : 'Roast & Ground Pack'}`
+                  : sz}
               </button>
             ))}
           </div>
@@ -98,9 +103,12 @@ function CollectionCard({ product, index }) {
               <span className="text-[10px] uppercase font-mono text-espresso-500 block">
                 {selectedSize}
               </span>
-              <div className="flex items-baseline">
+              <div className="flex items-baseline gap-1.5">
                 <span className="font-display text-2xl font-bold text-espresso-900">
                   ₹{product.prices[selectedSize]}
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-espresso-500">
+                  + GST
                 </span>
               </div>
             </div>
@@ -150,12 +158,12 @@ export default function ProductCatalog() {
             </h2>
           </div>
           <p className="text-espresso-600 text-xs sm:text-sm font-light max-w-sm mt-4 md:mt-0 leading-relaxed">
-            Four distinct expressions of South Indian coffee craftsmanship. Sourced from single-region estates and roasted to order.
+            Five distinct expressions of South Indian coffee craftsmanship. Sourced from single-region estates and roasted to order.
           </p>
         </div>
 
-        {/* 4-Column Product Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        {/* Centered 5-Card Product Grid (3 + 2 on desktop, 2 per row on tablet) */}
+        <div className="flex flex-wrap justify-center gap-8">
           {catalogProducts.map((product, index) => (
             <CollectionCard key={product.id} product={product} index={index} />
           ))}

@@ -149,9 +149,10 @@ export default function AdminDashboard({ onExit }) {
   const [newProduct, setNewProduct] = useState(initialNewProduct);
 
   const availableImages = [
-    { label: 'Ultra Rich Pouch', path: '/images/ultra-rich.webp', color: '#FFDA27' },
-    { label: 'Extra Strong Pouch', path: '/images/extra-strong.webp', color: '#F47B20' },
     { label: 'Premium Gold Pouch', path: '/images/premium-gold.webp', color: '#D6A265' },
+    { label: 'Ultra Rich Pouch', path: '/images/ultra-rich.webp', color: '#FFDA27' },
+    { label: '100% Pure Filter Coffee Pouch', path: '/images/pure-filter-coffee.webp', color: '#7A3E26' },
+    { label: 'Extra Strong Pouch', path: '/images/extra-strong.webp', color: '#F47B20' },
     { label: 'Roasted Beans Pouch', path: '/images/roasted-beans.webp', color: '#8B5E3C' },
   ];
 

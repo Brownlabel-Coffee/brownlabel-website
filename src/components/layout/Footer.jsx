@@ -2,8 +2,9 @@ import { MapPin, Phone, Mail, ShieldCheck, MessageCircle } from 'lucide-react';
 
 const footerNavLinks = {
   'Our Blends': [
-    { label: 'Kafee Pudi — Ultra Rich', href: '#products' },
     { label: 'Kafee Pudi — Premium Gold', href: '#products' },
+    { label: 'Kafee Pudi — Ultra Rich', href: '#products' },
+    { label: '100% Pure Filter Coffee', href: '#products' },
     { label: '100% Pure Arabica Coffee Beans', href: '#products' },
     { label: '100% Pure Robusta Coffee Beans', href: '#products' },
   ],
