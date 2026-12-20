@@ -102,4 +102,10 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
+
+  .text-serif-foil-dark {
+    background: linear-gradient(135deg, #7C5618 0%, #B8862D 50%, #5C3D0E 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 }

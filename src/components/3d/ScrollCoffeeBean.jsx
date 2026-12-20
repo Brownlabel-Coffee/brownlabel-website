@@ -56,7 +56,7 @@ export default function ScrollCoffeeBean() {
     };
   }, []);
 
-  const material = useMemo(() => createSplatMaterial({ pointScale: 36.0 }), []);
+  const material = useMemo(() => createSplatMaterial({ pointScale: 36.0, ambient: 0.68 }), []);
 
   useEffect(() => {
     return () => {

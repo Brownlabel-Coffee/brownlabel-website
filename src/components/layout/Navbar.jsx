@@ -53,10 +53,20 @@ export default function Navbar({ onCartOpen, hasAnnouncement = false }) {
               />
             </div>
             <div>
-              <span className="block font-display text-base sm:text-lg font-bold tracking-tight text-cream group-hover:text-gold-brass transition-colors leading-none">
+              <span
+                className={`block font-display text-base sm:text-lg font-bold tracking-tight transition-colors leading-none ${
+                  scrolled
+                    ? 'text-cream group-hover:text-gold-brass'
+                    : 'text-espresso-950 group-hover:text-[#8A6220]'
+                }`}
+              >
                 BROWN LABEL COFFEE
               </span>
-              <span className="block text-[9px] tracking-editorial text-cream/40 uppercase font-body mt-0.5">
+              <span
+                className={`block text-[9px] tracking-editorial uppercase font-body mt-0.5 ${
+                  scrolled ? 'text-cream/40' : 'text-espresso-600'
+                }`}
+              >
                 Bengaluru · 43 Years of Heritage
               </span>
             </div>
@@ -68,10 +78,18 @@ export default function Navbar({ onCartOpen, hasAnnouncement = false }) {
               <a
                 key={link.href}
                 href={link.href}
-                className="text-xs font-body font-medium tracking-wider uppercase text-cream/70 hover:text-cream transition-colors relative py-1 group"
+                className={`text-xs font-body font-medium tracking-wider uppercase transition-colors relative py-1 group ${
+                  scrolled
+                    ? 'text-cream/70 hover:text-cream'
+                    : 'text-espresso-700 hover:text-espresso-950'
+                }`}
               >
                 {link.label}
-                <span className="absolute bottom-0 left-0 w-0 h-px bg-gold-brass group-hover:w-full transition-all duration-300" />
+                <span
+                  className={`absolute bottom-0 left-0 w-0 h-px group-hover:w-full transition-all duration-300 ${
+                    scrolled ? 'bg-gold-brass' : 'bg-espresso-900'
+                  }`}
+                />
               </a>
             ))}
           </nav>
@@ -88,7 +106,11 @@ export default function Navbar({ onCartOpen, hasAnnouncement = false }) {
             {/* Cart Trigger */}
             <button
               onClick={onCartOpen}
-              className="relative p-2 text-cream/80 hover:text-cream transition-colors"
+              className={`relative p-2 transition-colors ${
+                scrolled
+                  ? 'text-cream/80 hover:text-cream'
+                  : 'text-espresso-800 hover:text-espresso-950'
+              }`}
               aria-label={`Open shopping cart with ${totalItems} items`}
             >
               <ShoppingBag className="w-4.5 h-4.5" />
@@ -101,7 +123,9 @@ export default function Navbar({ onCartOpen, hasAnnouncement = false }) {
 
             {/* Mobile Menu Toggle */}
             <button
-              className="md:hidden p-2 text-cream/70 hover:text-cream"
+              className={`md:hidden p-2 ${
+                scrolled ? 'text-cream/70 hover:text-cream' : 'text-espresso-800 hover:text-espresso-950'
+              }`}
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle menu"
             >
