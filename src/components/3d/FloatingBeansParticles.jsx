@@ -1,10 +1,12 @@
-import { useRef, useState, useEffect, useMemo } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { getCoffeeBeanGeometry, createSplatMaterial } from './coffeeBeanModel';
+import { useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+
+const MODEL_PATH = '/models/coffee-bean.glb';
 
 function SingleFloatingBean({
-  geometry,
-  material,
+  scene,
   position,
   scale,
   rotationSpeed,
@@ -13,60 +15,41 @@ function SingleFloatingBean({
 }) {
   const ref = useRef();
 
+  const beanInstance = useMemo(() => {
+    const clone = scene.clone(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    clone.position.set(-center.x, -center.y, -center.z);
+    const wrapper = new THREE.Group();
+    wrapper.add(clone);
+    wrapper.scale.setScalar(1.0 / maxDim);
+    return wrapper;
+  }, [scene]);
+
   useFrame((state) => {
     if (!ref.current) return;
     const time = state.clock.elapsedTime;
 
-    // Organic tumbling rotation
     ref.current.rotation.x = initialRotation[0] + time * rotationSpeed[0];
     ref.current.rotation.y = initialRotation[1] + time * rotationSpeed[1];
     ref.current.rotation.z = initialRotation[2] + time * rotationSpeed[2];
-
-    // Gentle vertical floating motion
     ref.current.position.y = position[1] + Math.sin(time * floatSpeed + initialRotation[0]) * 0.22;
   });
 
   return (
     <group ref={ref} position={position} scale={scale}>
-      <points geometry={geometry} material={material} />
+      <primitive object={beanInstance} />
     </group>
   );
 }
 
 export default function FloatingBeansParticles({ count = 8 }) {
-  const [geometry, setGeometry] = useState(null);
+  const { scene } = useGLTF(MODEL_PATH);
 
-  useEffect(() => {
-    let active = true;
-    getCoffeeBeanGeometry()
-      .then((geo) => {
-        if (active) setGeometry(geo);
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Softened point material specifically tuned for atmospheric background depth
-  const material = useMemo(
-    () =>
-      createSplatMaterial({
-        pointScale: 26.0,
-        ambient: 0.65,
-        opacityMultiplier: 0.85,
-      }),
-    []
-  );
-
-  useEffect(() => {
-    return () => {
-      material.dispose();
-    };
-  }, [material]);
-
-  // Pre-generate stable positions, scales, and rotation parameters for each bean
   const beans = useMemo(() => {
     const predefinedPositions = [
       [-1.35, 1.05, -0.6],
@@ -84,7 +67,7 @@ export default function FloatingBeansParticles({ count = 8 }) {
       return {
         id: i,
         position: pos,
-        scale: 0.42 + (i % 3) * 0.08, // Scales between 0.42 and 0.58
+        scale: 0.38 + (i % 3) * 0.08,
         floatSpeed: 0.6 + (i % 4) * 0.15,
         rotationSpeed: [
           0.18 + (i % 3) * 0.08,
@@ -100,17 +83,10 @@ export default function FloatingBeansParticles({ count = 8 }) {
     });
   }, [count]);
 
-  if (!geometry) return null;
-
   return (
     <group>
       {beans.map((bean) => (
-        <SingleFloatingBean
-          key={bean.id}
-          geometry={geometry}
-          material={material}
-          {...bean}
-        />
+        <SingleFloatingBean key={bean.id} scene={scene} {...bean} />
       ))}
     </group>
   );

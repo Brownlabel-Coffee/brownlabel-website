@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowRight, ArrowDown } from 'lucide-react';
 
 const Hero3D = lazy(() => import('../3d/Hero3D'));
@@ -38,12 +37,12 @@ export default function HeroSection({ isPaused = false }) {
   return (
     <section
       id="home"
-      className="relative min-h-[100dvh] flex flex-col justify-between overflow-hidden pt-32 pb-16 bg-[#F5EFE6] text-espresso-950 paper-grain"
+      className="relative min-h-[100dvh] flex flex-col justify-between overflow-hidden pt-32 pb-16 bg-[#D5E3DA] text-espresso-950 paper-grain"
     >
-      {/* Warm Parchment & Roasted Studio Vignette for High Outdoor Contrast */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#FBF9F5] via-[#F4ECE0] to-[#EDE2D3] pointer-events-none" />
-      <div className="absolute top-1/4 right-1/4 w-[620px] h-[620px] bg-gold-brass/15 rounded-full blur-[160px] pointer-events-none" />
-      <div className="absolute bottom-1/4 left-10 w-[500px] h-[500px] bg-caramel/15 rounded-full blur-[160px] pointer-events-none" />
+      {/* Muted Botanical Sage-Green Backdrop for Low Glare & High Bean Contrast */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#E6EFE9] via-[#D5E3DA] to-[#C7D9CE] pointer-events-none" />
+      <div className="absolute top-1/4 right-1/4 w-[620px] h-[620px] bg-forest-300/20 rounded-full blur-[160px] pointer-events-none" />
+      <div className="absolute bottom-1/4 left-10 w-[500px] h-[500px] bg-sage-400/20 rounded-full blur-[160px] pointer-events-none" />
 
       {/* Main Hero Spread */}
       <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full my-auto">
@@ -90,17 +89,17 @@ export default function HeroSection({ isPaused = false }) {
             </div>
           </div>
 
-          {/* Right: Uncaged 3D Coffee Bean with High-Contrast Studio Pedestal (5 cols) */}
+          {/* Right: 3D Textured Coffee Bean Showcase with High-Contrast Studio Pedestal (5 cols) */}
           <div
             ref={stageRef}
-            className="lg:col-span-5 relative h-[440px] sm:h-[520px] lg:h-[600px] flex items-center justify-center"
+            className="lg:col-span-5 relative h-[440px] sm:h-[520px] lg:h-[600px] w-full overflow-visible"
           >
-            {/* Bright Cream Studio Halo so the dark roasted bean pops in bright light */}
+            {/* Soft Low-Glare Studio Halo behind the 3D bean */}
             <div
-              className="absolute inset-4 rounded-full pointer-events-none"
+              className="absolute inset-0 pointer-events-none"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(255,253,249,0.92) 0%, rgba(232,198,157,0.22) 48%, transparent 74%)',
+                  'radial-gradient(circle at center, rgba(240,245,242,0.45) 0%, rgba(170,194,178,0.18) 44%, transparent 70%)',
               }}
             />
 

@@ -1,25 +1,43 @@
-import { useRef, useState, useEffect, useMemo } from 'react';
+import { useRef, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Float } from '@react-three/drei';
-import { getCoffeeBeanGeometry, createSplatMaterial } from './coffeeBeanModel';
+import { Float, useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+
+const MODEL_PATH = '/models/coffee-bean.glb';
 
 export default function ScrollCoffeeBean() {
   const groupRef = useRef();
   const mouseRef = useRef({ x: 0, y: 0 });
   const scrollRef = useRef(0);
-  const [geometry, setGeometry] = useState(null);
+  const { scene } = useGLTF(MODEL_PATH);
 
-  // Load the authentic 3D coffee bean model from shared singleton cache
+  // Clone and normalize bounding box so the bean centers cleanly
+  const normalizedBean = useMemo(() => {
+    const clone = scene.clone(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const scaleFactor = 2.35 / maxDim;
+
+    clone.traverse((child) => {
+      if (child.isMesh && child.material) {
+        child.material = child.material.clone();
+      }
+    });
+
+    const wrapper = new THREE.Group();
+    clone.position.set(-center.x, -center.y, -center.z);
+    wrapper.add(clone);
+    wrapper.scale.setScalar(scaleFactor);
+    // Cancel the GLB's -90deg X node rotation so the bean stands vertically like the video
+    wrapper.rotation.x = Math.PI / 2;
+    return wrapper;
+  }, [scene]);
+
   useEffect(() => {
-    let active = true;
-
-    getCoffeeBeanGeometry()
-      .then((geo) => {
-        if (active) setGeometry(geo);
-      })
-      .catch(() => {
-        // Fallback silently if asset cannot be fetched
-      });
 
     let scrollTicking = false;
     let mouseTicking = false;
@@ -50,52 +68,35 @@ export default function ScrollCoffeeBean() {
     window.addEventListener('mousemove', handleMouse, { passive: true });
 
     return () => {
-      active = false;
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('mousemove', handleMouse);
     };
   }, []);
-
-  const material = useMemo(() => createSplatMaterial({ pointScale: 36.0, ambient: 0.68 }), []);
-
-  useEffect(() => {
-    return () => {
-      material.dispose();
-    };
-  }, [material]);
 
   useFrame((state) => {
     if (!groupRef.current) return;
     const scroll = scrollRef.current;
     const time = state.clock.elapsedTime;
 
-    // Full 360° rotation speed increased by 20%:
-    // Ambient continuous spin: 0.22 * 1.2 = 0.264
-    // Scroll-driven spin: 0.0035 * 1.2 = 0.0042
     groupRef.current.rotation.y = scroll * 0.0042 + time * 0.264;
     groupRef.current.rotation.x = 0.2 + Math.sin(scroll * 0.001) * 0.35 + mouseRef.current.y * 0.18;
     groupRef.current.rotation.z = Math.cos(time * 0.4) * 0.07 + mouseRef.current.x * 0.12;
-
-    // Gentle breathing float
     groupRef.current.position.y = Math.sin(time * 0.9) * 0.12;
   });
 
-  if (!geometry) {
-    return null; // Silent load while buffer streams in
-  }
-
   return (
     <group>
-      {/* Studio Lighting */}
-      <ambientLight intensity={0.6} />
-      <directionalLight position={[4, 5, 4]} intensity={1.5} color="#FFF8F0" />
-      <directionalLight position={[-4, -2, -3]} intensity={0.8} color="#FFE5B4" />
+      <ambientLight intensity={0.95} />
+      <directionalLight position={[4, 5, 5]} intensity={1.9} color="#FFF8F0" />
+      <directionalLight position={[-4, -2, -3]} intensity={1.0} color="#FFE5B4" />
 
       <Float speed={1.3} rotationIntensity={0.12} floatIntensity={0.25}>
-        <group ref={groupRef} scale={2.4}>
-          <points geometry={geometry} material={material} />
+        <group ref={groupRef}>
+          <primitive object={normalizedBean} />
         </group>
       </Float>
     </group>
   );
 }
+
+useGLTF.preload(MODEL_PATH);

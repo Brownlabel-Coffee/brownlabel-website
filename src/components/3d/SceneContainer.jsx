@@ -18,8 +18,9 @@ export default function SceneContainer({ children, className = '', camera, isPau
   }, []);
 
   return (
-    <div ref={wrapperRef} className={`w-full h-full ${className}`}>
+    <div ref={wrapperRef} className={`relative w-full h-full min-h-[440px] sm:min-h-[520px] lg:min-h-[600px] ${className}`}>
       <Canvas
+        style={{ width: '100%', height: '100%', display: 'block' }}
         camera={camera || { position: [0, 0, 5], fov: 45 }}
         dpr={[1, 1.5]}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
