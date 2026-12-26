@@ -37,12 +37,12 @@ export default function HeroSection({ isPaused = false }) {
   return (
     <section
       id="home"
-      className="relative min-h-[100dvh] flex flex-col justify-between overflow-hidden pt-32 pb-16 bg-[#D5E3DA] text-espresso-950 paper-grain"
+      className="relative min-h-[100dvh] flex flex-col justify-between overflow-hidden pt-32 pb-16 bg-[#D9CFC0] text-espresso-950 paper-grain"
     >
-      {/* Muted Botanical Sage-Green Backdrop for Low Glare & High Bean Contrast */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#E6EFE9] via-[#D5E3DA] to-[#C7D9CE] pointer-events-none" />
-      <div className="absolute top-1/4 right-1/4 w-[620px] h-[620px] bg-forest-300/20 rounded-full blur-[160px] pointer-events-none" />
-      <div className="absolute bottom-1/4 left-10 w-[500px] h-[500px] bg-sage-400/20 rounded-full blur-[160px] pointer-events-none" />
+      {/* Warm Muted Sandstone-Oat Backdrop — Low Glare & Complements Matte Roasted Bean */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#E6DFD3] via-[#D9CFC0] to-[#CCC0AE] pointer-events-none" />
+      <div className="absolute top-1/4 right-1/4 w-[620px] h-[620px] bg-caramel/15 rounded-full blur-[160px] pointer-events-none" />
+      <div className="absolute bottom-1/4 left-10 w-[500px] h-[500px] bg-espresso-300/20 rounded-full blur-[160px] pointer-events-none" />
 
       {/* Main Hero Spread */}
       <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full my-auto">
@@ -94,12 +94,12 @@ export default function HeroSection({ isPaused = false }) {
             ref={stageRef}
             className="lg:col-span-5 relative h-[440px] sm:h-[520px] lg:h-[600px] w-full overflow-visible"
           >
-            {/* Soft Low-Glare Studio Halo behind the 3D bean */}
+            {/* Soft Warm Pedestal Halo behind the matte 3D bean */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
                 background:
-                  'radial-gradient(circle at center, rgba(240,245,242,0.45) 0%, rgba(170,194,178,0.18) 44%, transparent 70%)',
+                  'radial-gradient(circle at center, rgba(245,239,230,0.42) 0%, rgba(214,162,101,0.14) 44%, transparent 70%)',
               }}
             />
 

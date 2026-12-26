@@ -32,8 +32,9 @@ export default function ScrollCoffeeBean() {
     clone.position.set(-center.x, -center.y, -center.z);
     wrapper.add(clone);
     wrapper.scale.setScalar(scaleFactor);
-    // Cancel the GLB's -90deg X node rotation so the bean stands vertically like the video
-    wrapper.rotation.x = Math.PI / 2;
+    // Orient flat XZ bean (X=0.0118, Y=0.0055, Z=0.0089) vertically facing front
+    wrapper.rotation.order = 'YXZ';
+    wrapper.rotation.set(0, Math.PI / 2, Math.PI / 2);
     return wrapper;
   }, [scene]);
 
